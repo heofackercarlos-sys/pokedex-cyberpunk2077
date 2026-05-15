@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>POKÉDEX // NET-RUNNER v1.0</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --neon-yellow: #f5e642;
+      --neon-cyan: #00f5ff;
+      --neon-pink: #ff2d78;
+      --neon-orange: #ff6b00;
+      --dark-bg: #050810;
+      --panel-bg: #090d1a;
+      --grid-line: rgba(0, 245, 255, 0.07);
+      --text-primary: #e8eaf0;
+      --text-dim: #5a6080;
+      --border-glow: rgba(0, 245, 255, 0.4);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--dark-bg);
+      color: var(--text-primary);
+      font-family: 'Rajdhani', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Grid background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Scanlines overlay */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0, 0, 0, 0.15) 2px,
+        rgba(0, 0, 0, 0.15) 4px
+      );
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* ─── HEADER ─── */
+    header {
+      position: relative;
+      z-index: 10;
+      padding: 32px 48px 20px;
+      border-bottom: 1px solid var(--border-glow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(180deg, rgba(0,245,255,0.04) 0%, transparent 100%);
+    }
+
+    .header-left {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .header-tag {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: var(--neon-cyan);
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      opacity: 0.7;
+    }
+
+    h1 {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(22px, 3vw, 40px);
+      font-weight: 900;
+      color: var(--neon-yellow);
+      text-shadow: 0 0 20px rgba(245, 230, 66, 0.6), 0 0 60px rgba(245, 230, 66, 0.2);
+      letter-spacing: 4px;
+      line-height: 1;
+    }
+
+    h1 span {
+      color: var(--neon-cyan);
+      text-shadow: 0 0 20px rgba(0, 245, 255, 0.8);
+    }
+
+    .header-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--neon-cyan);
+      box-shadow: 0 0 8px var(--neon-cyan);
+      animation: blink 1.4s infinite;
+      margin-right: 6px;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.2; }
+    }
+
+    /* ─── TOOLBAR ─── */
+    .toolbar {
+      position: relative;
+      z-index: 10;
+      padding: 20px 48px;
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .search-wrapper {
+      position: relative;
+      flex: 1;
+      min-width: 220px;
+      max-width: 400px;
+    }
+
+    .search-wrapper::before {
+      content: '//';
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: 'Share Tech Mono', monospace;
+      color: var(--neon-cyan);
+      font-size: 14px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    #search-input {
+      width: 100%;
+      background: rgba(0, 245, 255, 0.04);
+      border: 1px solid rgba(0, 245, 255, 0.25);
+      color: var(--text-primary);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 13px;
+      padding: 10px 16px 10px 40px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+    }
+
+    #search-input:focus {
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 16px rgba(0, 245, 255, 0.2), inset 0 0 12px rgba(0, 245, 255, 0.05);
+    }
+
+    #search-input::placeholder { color: var(--text-dim); }
+
+    .counter {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      color: var(--text-dim);
+      letter-spacing: 1px;
+      white-space: nowrap;
+    }
+
+    .counter span {
+      color: var(--neon-yellow);
+      font-size: 14px;
+    }
+
+    /* ─── MAIN GRID ─── */
+    main {
+      position: relative;
+      z-index: 10;
+      padding: 12px 48px 60px;
+    }
+
+    #poke-list {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 20px;
+    }
+
+    /* ─── POKEMON CARD ─── */
+    #poke-list li {
+      position: relative;
+      background: var(--panel-bg);
+      border: 1px solid rgba(0, 245, 255, 0.15);
+      padding: 20px 16px 16px;
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.2s, border-color 0.2s;
+      clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+      animation: cardIn 0.4s ease both;
+    }
+
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    #poke-list li:hover {
+      transform: translateY(-4px);
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 24px rgba(0, 245, 255, 0.15), inset 0 0 20px rgba(0, 245, 255, 0.04);
+    }
+
+    /* Corner accents */
+    #poke-list li::before,
+    #poke-list li::after {
+      content: '';
+      position: absolute;
+      width: 14px; height: 14px;
+    }
+    #poke-list li::before {
+      top: 0; right: 0;
+      border-top: 2px solid var(--neon-cyan);
+      border-right: 2px solid var(--neon-cyan);
+    }
+    #poke-list li::after {
+      bottom: 0; left: 0;
+      border-bottom: 2px solid var(--neon-pink);
+      border-left: 2px solid var(--neon-pink);
+    }
+
+    /* Scan-line on hover */
+    #poke-list li .scan-line {
+      position: absolute;
+      left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--neon-cyan), transparent);
+      top: -2px;
+      opacity: 0;
+      transition: none;
+    }
+
+    #poke-list li:hover .scan-line {
+      opacity: 0.6;
+      animation: scanDown 0.6s linear forwards;
+    }
+
+    @keyframes scanDown {
+      from { top: 0; opacity: 0.8; }
+      to   { top: 100%; opacity: 0; }
+    }
+
+    .card-id {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      color: var(--neon-pink);
+      letter-spacing: 2px;
+      margin-bottom: 8px;
+      opacity: 0.8;
+    }
+
+    .img-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    /* Circular HUD ring */
+    .img-wrapper::before {
+      content: '';
+      position: absolute;
+      inset: 8px;
+      border-radius: 50%;
+      border: 1px dashed rgba(0, 245, 255, 0.15);
+    }
+
+    .img-wrapper::after {
+      content: '';
+      position: absolute;
+      inset: 16px;
+      border-radius: 50%;
+      border: 1px solid rgba(245, 230, 66, 0.08);
+    }
+
+    .pokemon-img {
+      width: 120px;
+      height: 120px;
+      object-fit: contain;
+      position: relative;
+      z-index: 1;
+      filter: drop-shadow(0 0 12px rgba(0, 245, 255, 0.4));
+      transition: filter 0.3s, transform 0.3s;
+    }
+
+    #poke-list li:hover .pokemon-img {
+      filter: drop-shadow(0 0 20px rgba(0, 245, 255, 0.8)) drop-shadow(0 0 40px rgba(245, 230, 66, 0.3));
+      transform: scale(1.08);
+    }
+
+    .pokemon-name {
+      font-family: 'Orbitron', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--text-primary);
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .type-badges {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      min-height: 22px;
+    }
+
+    .type-badge {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border: 1px solid;
+      clip-path: polygon(4px 0%, 100% 0%, calc(100% - 4px) 100%, 0% 100%);
+    }
+
+    /* Type colors */
+    .type-fire    { color: #ff6b2b; border-color: #ff6b2b; background: rgba(255,107,43,0.1); }
+    .type-water   { color: #00bfff; border-color: #00bfff; background: rgba(0,191,255,0.1); }
+    .type-grass   { color: #00e676; border-color: #00e676; background: rgba(0,230,118,0.1); }
+    .type-electric{ color: #f5e642; border-color: #f5e642; background: rgba(245,230,66,0.1); }
+    .type-poison  { color: #d070ff; border-color: #d070ff; background: rgba(208,112,255,0.1); }
+    .type-bug     { color: #80e000; border-color: #80e000; background: rgba(128,224,0,0.1); }
+    .type-normal  { color: #a0a0b0; border-color: #a0a0b0; background: rgba(160,160,176,0.1); }
+    .type-flying  { color: #80b0ff; border-color: #80b0ff; background: rgba(128,176,255,0.1); }
+    .type-ground  { color: #c8a060; border-color: #c8a060; background: rgba(200,160,96,0.1); }
+    .type-rock    { color: #b8a060; border-color: #b8a060; background: rgba(184,160,96,0.1); }
+    .type-fighting{ color: #ff4040; border-color: #ff4040; background: rgba(255,64,64,0.1); }
+    .type-psychic { color: #ff60a0; border-color: #ff60a0; background: rgba(255,96,160,0.1); }
+    .type-ice     { color: #80e0ff; border-color: #80e0ff; background: rgba(128,224,255,0.1); }
+    .type-ghost   { color: #9060c0; border-color: #9060c0; background: rgba(144,96,192,0.1); }
+    .type-dragon  { color: #6040ff; border-color: #6040ff; background: rgba(96,64,255,0.1); }
+
+    /* Loading skeleton */
+    .skeleton-card {
+      background: var(--panel-bg);
+      border: 1px solid rgba(0, 245, 255, 0.08);
+      padding: 20px 16px 16px;
+      clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+
+    .skel-line {
+      background: rgba(0, 245, 255, 0.06);
+      border-radius: 2px;
+      margin-bottom: 8px;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* ─── MODAL ─── */
+    #modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 16, 0.88);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      backdrop-filter: blur(4px);
+    }
+
+    #modal-overlay.open { display: flex; }
+
+    #modal {
+      position: relative;
+      background: var(--panel-bg);
+      border: 1px solid var(--border-glow);
+      box-shadow: 0 0 60px rgba(0, 245, 255, 0.15), 0 0 120px rgba(0, 245, 255, 0.06);
+      width: 100%;
+      max-width: 560px;
+      padding: 36px;
+      clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 24px 100%, 0 calc(100% - 24px));
+      animation: modalIn 0.25s ease;
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.94); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+
+    #modal::before { content: ''; position: absolute; top: 0; right: 0; width: 24px; height: 24px; border-top: 2px solid var(--neon-cyan); border-right: 2px solid var(--neon-cyan); }
+    #modal::after  { content: ''; position: absolute; bottom: 0; left: 0; width: 24px; height: 24px; border-bottom: 2px solid var(--neon-pink); border-left: 2px solid var(--neon-pink); }
+
+    #modal-close {
+      position: absolute;
+      top: 16px; right: 20px;
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 18px;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+    #modal-close:hover { color: var(--neon-pink); }
+
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+
+    .modal-img-wrap {
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .modal-img-wrap::before {
+      content: '';
+      position: absolute;
+      inset: -6px;
+      border-radius: 50%;
+      border: 1px dashed rgba(0, 245, 255, 0.3);
+      animation: spin 8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #modal-img {
+      width: 120px; height: 120px;
+      object-fit: contain;
+      filter: drop-shadow(0 0 16px rgba(0, 245, 255, 0.6));
+      position: relative; z-index: 1;
+    }
+
+    .modal-info { flex: 1; }
+
+    .modal-id {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: var(--neon-pink);
+      letter-spacing: 3px;
+      margin-bottom: 6px;
+    }
+
+    #modal-name {
+      font-family: 'Orbitron', monospace;
+      font-size: 22px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      color: var(--neon-yellow);
+      text-shadow: 0 0 16px rgba(245, 230, 66, 0.4);
+      margin-bottom: 10px;
+    }
+
+    #modal-types { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+
+    .modal-stat-label {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px 24px;
+    }
+
+    .stat-item { display: flex; flex-direction: column; gap: 4px; }
+
+    .stat-name {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 2px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+
+    .stat-bar-wrap {
+      position: relative;
+      height: 4px;
+      background: rgba(255,255,255,0.06);
+      overflow: hidden;
+    }
+
+    .stat-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--neon-cyan), var(--neon-yellow));
+      box-shadow: 0 0 8px var(--neon-cyan);
+      transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .stat-value {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: var(--neon-cyan);
+      text-align: right;
+    }
+
+    /* ─── LOADING & EMPTY ─── */
+    #loading-msg {
+      display: none;
+      text-align: center;
+      padding: 80px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 13px;
+      color: var(--neon-cyan);
+      letter-spacing: 3px;
+      animation: pulse 1s ease-in-out infinite;
+    }
+
+    /* ─── FOOTER ─── */
+    footer {
+      position: relative; z-index: 10;
+      text-align: center;
+      padding: 24px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      color: var(--text-dim);
+      border-top: 1px solid rgba(0, 245, 255, 0.07);
+      letter-spacing: 2px;
+    }
+
+    /* ─── SCROLLBAR ─── */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: var(--dark-bg); }
+    ::-webkit-scrollbar-thumb { background: var(--neon-cyan); opacity: 0.4; }
+
+    @media (max-width: 600px) {
+      header, .toolbar, main { padding-left: 20px; padding-right: 20px; }
+      #poke-list { grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 14px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <span class="header-tag">// SISTEMA DE CATALOGAÇÃO NEURAL</span>
+    <h1>POKÉ<span>DEX</span></h1>
+  </div>
+  <div class="header-right">
+    <div><span class="status-dot"></span>CONEXÃO ATIVA</div>
+    <div>API: pokeapi.co</div>
+    <div id="sys-clock"></div>
+  </div>
+</header>
+
+<div class="toolbar">
+  <div class="search-wrapper">
+    <input type="text" id="search-input" placeholder="BUSCAR ENTIDADE..." autocomplete="off" />
+  </div>
+  <div class="counter">CARREGADOS: <span id="counter">0</span> / 151</div>
+</div>
+
+<main>
+  <div id="loading-msg">► ESTABELECENDO LINK... AGUARDE</div>
+  <ul id="poke-list"></ul>
+</main>
+
+<footer>NET-RUNNER POKÉDEX v1.0 // DADOS VIA POKEAPI.CO // GERAÇÃO I</footer>
+
+<!-- Modal -->
+<div id="modal-overlay">
+  <div id="modal">
+    <button id="modal-close">✕</button>
+    <div class="modal-header">
+      <div class="modal-img-wrap">
+        <img id="modal-img" src="" alt="" />
+      </div>
+      <div class="modal-info">
+        <div class="modal-id" id="modal-id"></div>
+        <div id="modal-name"></div>
+        <div id="modal-types"></div>
+        <div class="modal-stat-label">// DADOS BIOMÉTRICOS</div>
+      </div>
+    </div>
+    <div class="stats-grid" id="modal-stats"></div>
+  </div>
+</div>
+
+<script>
+  // ─── Clock ───────────────────────────────────────────
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('sys-clock').textContent =
+      now.toLocaleTimeString('pt-BR', { hour12: false });
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  // ─── Type cache ──────────────────────────────────────
+  const typeCache = {};
+
+  // ─── Original functions (extended) ──────────────────
+  function returnResponse(response) {
+    return response.json();
+  }
+
+  function itemFor(item, index) {
+    const listPokemon = document.getElementById("poke-list");
+
+    const pokemonId = index + 1;
+
+    const line = document.createElement("li");
+    line.style.animationDelay = `${index * 30}ms`;
+
+    // Scan line effect element
+    const scanLine = document.createElement('div');
+    scanLine.className = 'scan-line';
+    line.appendChild(scanLine);
+
+    // ID tag
+    const idTag = document.createElement('div');
+    idTag.className = 'card-id';
+    idTag.textContent = `#${String(pokemonId).padStart(3, '0')} ► UNIT`;
+    line.appendChild(idTag);
+
+    // Image wrapper
+    const imgWrapper = document.createElement('div');
+    imgWrapper.className = 'img-wrapper';
+
+    const imagePokemon = document.createElement("img");
+    imagePokemon.className = 'pokemon-img';
+    imagePokemon.width = 120;
+    imagePokemon.height = 120;
+    imagePokemon.loading = 'lazy';
+    imagePokemon.src = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/${pokemonId}.png`;
+    imagePokemon.alt = item.name;
+    imgWrapper.appendChild(imagePokemon);
+    line.appendChild(imgWrapper);
+
+    // Name
+    const namePokemon = document.createElement("p");
+    namePokemon.className = 'pokemon-name';
+    namePokemon.textContent = item.name;
+    line.appendChild(namePokemon);
+
+    // Types placeholder
+    const typeBadges = document.createElement('div');
+    typeBadges.className = 'type-badges';
+    line.appendChild(typeBadges);
+
+    listPokemon.appendChild(line);
+
+    // Update counter
+    const counter = document.getElementById('counter');
+    counter.textContent = parseInt(counter.textContent || 0) + 1;
+
+    // Fetch types async
+    fetchTypes(pokemonId, typeBadges);
+
+    // Click → modal
+    line.addEventListener('click', () => openModal(pokemonId, item.name, imagePokemon.src));
+  }
+
+  async function fetchTypes(id, container) {
+    if (typeCache[id]) {
+      renderTypes(typeCache[id], container);
+      return;
+    }
+    try {
+      const res = await fetch(`https://pokeapi.co/api/v2/pokemon/${id}`);
+      const data = await res.json();
+      const types = data.types.map(t => t.type.name);
+      typeCache[id] = { types, stats: data.stats, height: data.height, weight: data.weight };
+      renderTypes(types, container);
+    } catch (e) { /* silent */ }
+  }
+
+  function renderTypes(types, container) {
+    if (Array.isArray(types)) {
+      types.forEach(t => {
+        const badge = document.createElement('span');
+        badge.className = `type-badge type-${t}`;
+        badge.textContent = t;
+        container.appendChild(badge);
+      });
+    }
+  }
+
+  function jsonResponse(json) {
+    document.getElementById('loading-msg').style.display = 'none';
+    json.results.forEach(itemFor);
+  }
+
+  function loadPokemonList() {
+    document.getElementById('loading-msg').style.display = 'block';
+    fetch("https://pokeapi.co/api/v2/pokemon?offset=0&limit=151")
+      .then(returnResponse)
+      .then(jsonResponse)
+      .catch(() => {
+        document.getElementById('loading-msg').textContent = '✕ FALHA NA CONEXÃO — TENTE NOVAMENTE';
+      });
+  }
+
+  // ─── Search ──────────────────────────────────────────
+  document.getElementById('search-input').addEventListener('input', function () {
+    const q = this.value.toLowerCase().trim();
+    document.querySelectorAll('#poke-list li').forEach(li => {
+      const name = li.querySelector('.pokemon-name')?.textContent.toLowerCase() || '';
+      li.style.display = name.includes(q) ? '' : 'none';
+    });
+  });
+
+  // ─── Modal ───────────────────────────────────────────
+  async function openModal(id, name, imgSrc) {
+    document.getElementById('modal-img').src = imgSrc;
+    document.getElementById('modal-id').textContent = `#${String(id).padStart(3, '0')} // ARQUIVO DE ENTIDADE`;
+    document.getElementById('modal-name').textContent = name.toUpperCase();
+    document.getElementById('modal-types').innerHTML = '';
+    document.getElementById('modal-stats').innerHTML = '<div style="color:var(--text-dim);font-family:\'Share Tech Mono\',monospace;font-size:11px;letter-spacing:2px">CARREGANDO DADOS...</div>';
+    document.getElementById('modal-overlay').classList.add('open');
+
+    // Fetch if not cached
+    if (!typeCache[id]) await fetchTypes(id, document.createElement('div'));
+
+    const data = typeCache[id];
+    if (!data) return;
+
+    // Types
+    const typesEl = document.getElementById('modal-types');
+    data.types.forEach(t => {
+      const badge = document.createElement('span');
+      badge.className = `type-badge type-${t}`;
+      badge.textContent = t;
+      typesEl.appendChild(badge);
+    });
+
+    // Stats
+    const statsEl = document.getElementById('modal-stats');
+    statsEl.innerHTML = '';
+
+    const statNames = {
+      hp: 'HP', attack: 'ATK', defense: 'DEF',
+      'special-attack': 'SP.ATK', 'special-defense': 'SP.DEF', speed: 'SPD'
+    };
+
+    data.stats.forEach(s => {
+      const label = statNames[s.stat.name] || s.stat.name.toUpperCase();
+      const val = s.base_stat;
+      const pct = Math.min(100, (val / 255) * 100);
+
+      const item = document.createElement('div');
+      item.className = 'stat-item';
+      item.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span class="stat-name">${label}</span>
+          <span class="stat-value">${val}</span>
+        </div>
+        <div class="stat-bar-wrap">
+          <div class="stat-bar" style="width:0%" data-target="${pct}%"></div>
+        </div>`;
+      statsEl.appendChild(item);
+    });
+
+    // Animate bars
+    requestAnimationFrame(() => {
+      document.querySelectorAll('.stat-bar').forEach(bar => {
+        bar.style.width = bar.dataset.target;
+      });
+    });
+  }
+
+  document.getElementById('modal-close').addEventListener('click', () => {
+    document.getElementById('modal-overlay').classList.remove('open');
+  });
+
+  document.getElementById('modal-overlay').addEventListener('click', e => {
+    if (e.target === document.getElementById('modal-overlay'))
+      document.getElementById('modal-overlay').classList.remove('open');
+  });
+
+  // ─── Init ────────────────────────────────────────────
+  loadPokemonList();
+</script>
+</body>
+</html>
